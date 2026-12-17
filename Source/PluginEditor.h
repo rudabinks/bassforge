@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
 
 namespace bfui
@@ -86,6 +87,14 @@ private:
 
     juce::ComboBox presetBox;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, randomBtn { "RANDOM" }, mutateBtn { "MUTATE" };
+    // Standalone only: on-screen keyboard playable with the computer keyboard (AZERTY)
+    bool standalone = false;
+    std::unique_ptr<juce::MidiKeyboardComponent> keyboard;
+    juce::TextButton octDown { "OCT -" }, octUp { "OCT +" };
+    juce::Label octLabel;
+    int baseOctave = 3;
+    void setBaseOctave (int);
+    static constexpr int keyboardH = 110;
     float meter = 0.f;
     int shownProgram = -1;
 

@@ -27,6 +27,12 @@ cmake --build build --config Release --target BassForge_VST3
 Le plugin sort dans `build/BassForge_artefacts/Release/VST3/`.
 Ajoute `-DBF_COPY_AFTER_BUILD=ON` pour qu'il soit copié directement dans le dossier VST3 système.
 
+## 1 bis. Version autonome (sans Ableton)
+Dans le même téléchargement, le dossier **Standalone** contient `BassForge.exe` (Windows) ou `BassForge.app` (Mac).
+- Double-clic pour lancer. Windows peut afficher « Windows a protégé votre ordinateur » (application non signée) → *Informations complémentaires* → *Exécuter quand même*.
+- Bouton **Options** (en haut à gauche) → choisis ta sortie audio (prends ASIO/WASAPI et un buffer de 256 ou moins pour peu de latence) et coche ton clavier MIDI s'il y en a un.
+- Sans clavier MIDI : joue avec le **clavier de l'ordi (AZERTY)** — touches blanches `Q S D F G H J K L M`, noires `Z E  T Y U  O P` — ou à la souris sur le clavier à l'écran. **OCT − / OCT +** pour changer d'octave.
+
 ## 2. L'installer dans Ableton
 | Système | Copier `BassForge.vst3` dans |
 |---|---|

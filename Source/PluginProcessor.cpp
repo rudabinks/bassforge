@@ -164,6 +164,7 @@ void BassForgeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
     buffer.clear();
+    keyboardState.processNextMidiBuffer (midi, 0, numSamples, true);
 
     const int prevMode = sp.mode;
     updateParams (numSamples);

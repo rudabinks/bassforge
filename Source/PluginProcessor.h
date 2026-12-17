@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_basics/juce_audio_basics.h>
 #include "Params.h"
 #include "Voice.h"
 #include "FX.h"
@@ -40,6 +41,7 @@ public:
     void mutate (float amount = 0.12f);
 
     juce::AudioProcessorValueTreeState apvts;
+    juce::MidiKeyboardState keyboardState; // on-screen / computer keyboard (standalone)
     std::atomic<float> outputLevel { 0.f };
 
 private:

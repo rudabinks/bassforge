@@ -84,6 +84,7 @@ ParamControl::ParamControl (juce::AudioProcessorValueTreeState& s, const juce::S
         kind = choice;
         combo.addItemList (c->choices, 1);
         combo.setJustificationType (juce::Justification::centred);
+        combo.setWantsKeyboardFocus (false);
         addAndMakeVisible (combo);
         cAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (s, id, combo);
     }
@@ -130,7 +131,7 @@ MatrixRow::MatrixRow (juce::AudioProcessorValueTreeState& s, int sl) : slot (sl)
 {
     src.addItemList (bf::modSrcNames, 1);
     dst.addItemList (bf::modDstNames, 1);
-    for (auto* c : { &src, &dst }) addAndMakeVisible (*c);
+    for (auto* c : { &src, &dst }) { c->setWantsKeyboardFocus (false); addAndMakeVisible (*c); }
     amt.setSliderStyle (juce::Slider::LinearHorizontal);
     amt.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     amt.setTextBoxStyle (juce::Slider::TextBoxRight, false, 42, 18);
@@ -231,12 +232,47 @@ BassForgeEditor::BassForgeEditor (BassForgeProcessor& p) : AudioProcessorEditor 
     mutateBtn.setTooltip ("Petite variation autour du son actuel");
     for (auto* c : std::initializer_list<juce::Component*> { &presetBox, &prevBtn, &nextBtn, &randomBtn, &mutateBtn }) addAndMakeVisible (*c);
     refreshPresetBox();
+    presetBox.setWantsKeyboardFocus (false);
+    for (auto* b : { &prevBtn, &nextBtn, &randomBtn, &mutateBtn }) b->setWantsKeyboardFocus (false);
 
-    setSize (1340, 740);
+    standalone = proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
+    if (standalone)
+    {
+        keyboard = std::make_unique<juce::MidiKeyboardComponent> (proc.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard);
+        keyboard->setAvailableRange (12, 96);
+        keyboard->setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, accent.withAlpha (0.7f));
+        keyboard->setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, accent.withAlpha (0.25f));
+        keyboard->setWantsKeyboardFocus (true);
+        // AZERTY layout:  z e   t y u   o p      (black keys)
+        //                q s d f g h j k l m     (white keys)
+        keyboard->clearKeyMappings();
+        const char keys[] = "qzsedftgyhujkolpm";
+        for (int i = 0; keys[i] != 0; ++i) keyboard->setKeyPressForNote (juce::KeyPress (keys[i]), i);
+        addAndMakeVisible (*keyboard);
+        for (auto* b : { &octDown, &octUp }) addAndMakeVisible (*b);
+        octLabel.setJustificationType (juce::Justification::centred);
+        octLabel.setColour (juce::Label::textColourId, accent);
+        addAndMakeVisible (octLabel);
+        octDown.onClick = [this] { setBaseOctave (baseOctave - 1); };
+        octUp.onClick = [this] { setBaseOctave (baseOctave + 1); };
+        octDown.setWantsKeyboardFocus (false); octUp.setWantsKeyboardFocus (false);
+        setBaseOctave (3);
+    }
+
+    setSize (1340, 740 + (standalone ? keyboardH : 0));
     startTimerHz (30);
 }
 
 BassForgeEditor::~BassForgeEditor() { setLookAndFeel (nullptr); }
+
+void BassForgeEditor::setBaseOctave (int o)
+{
+    baseOctave = juce::jlimit (0, 6, o);
+    if (keyboard == nullptr) return;
+    keyboard->setKeyPressBaseOctave (baseOctave);
+    keyboard->setLowestVisibleKey (std::max (12, 12 * baseOctave - 12));
+    octLabel.setText ("Clavier: C" + juce::String (baseOctave - 2) + "  (touches Q a M)", juce::dontSendNotification);
+}
 
 void BassForgeEditor::refreshPresetBox()
 {
@@ -248,6 +284,12 @@ void BassForgeEditor::timerCallback()
 {
     meter = std::max (proc.outputLevel.load(), meter * 0.8f);
     if (proc.getCurrentProgram() != shownProgram) refreshPresetBox();
+    if (keyboard != nullptr && isShowing())
+    {
+        auto* f = juce::Component::getCurrentlyFocusedComponent();
+        if ((f == nullptr || f == this) && juce::Component::getCurrentlyModalComponent() == nullptr)
+            keyboard->grabKeyboardFocus();
+    }
     repaint (getWidth() - 200, 0, 200, 56);
 }
 
@@ -280,6 +322,17 @@ void BassForgeEditor::layoutSection (Section& s, juce::Rectangle<int> r)
 void BassForgeEditor::resized()
 {
     auto r = getLocalBounds().reduced (8);
+    if (keyboard != nullptr)
+    {
+        auto kb = r.removeFromBottom (keyboardH - 8);
+        auto side = kb.removeFromLeft (150).reduced (4, 6);
+        octLabel.setBounds (side.removeFromTop (40));
+        octDown.setBounds (side.removeFromLeft (side.getWidth() / 2).reduced (2, 8));
+        octUp.setBounds (side.reduced (2, 8));
+        keyboard->setBounds (kb);
+        keyboard->setKeyWidth (28.f);
+        r.removeFromBottom (6);
+    }
     auto top = r.removeFromTop (48);
     top.removeFromLeft (250);
     presetBox.setBounds (top.removeFromLeft (260).reduced (0, 10));
